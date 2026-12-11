@@ -8,7 +8,7 @@
 
 ![Status](https://img.shields.io/badge/status-Production-green)
 
-![Version](https://img.shields.io/badge/version-v2.2.2-blue)
+![Version](https://img.shields.io/badge/version-v2.2.3-blue)
 
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026+-41BDF5)
 
@@ -102,6 +102,8 @@ covers:
     type: persiana
 ```
 
+The main `entity` accepts `light.*`, `switch.*` and mixed `group.*` lighting groups (including YAML-defined groups). The room icon follows the configured group's state; double-tap turns off the group.
+
 `controls_type` is optional. When omitted, the card uses the original quick-button
 mode with the same appearance and behaviour as v2.1.0.
 
@@ -159,7 +161,7 @@ README.md
 
 ## Current Version
 
-**v2.2.2 Production**
+**v2.2.3 Production**
 
 ---
 
