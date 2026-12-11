@@ -126,8 +126,8 @@ require(sourcePath);
 const RoomCard = registry.get("techathome-room-card");
 const RoomCardEditor = registry.get("techathome-room-card-editor");
 
-test("source is identified as the v2.2.2 production release", () => {
-  assert.match(source, /Version: 2\.2\.2\s+\* Status : Production/);
+test("source is identified as the v2.2.3 production release", () => {
+  assert.match(source, /Version: 2\.2\.3\s+\* Status : Production/);
 });
 
 test("production card uses the approved lighter room shadow", () => {
@@ -319,4 +319,29 @@ test("visual editor exposes both control types and defaults legacy configs to bu
 
   editor._config = { controls_type: "entities" };
   assert.equal(editor._schema.find(field => field.name === "controls").label, "Entidades");
+});
+
+
+test("room lighting selector accepts mixed groups", () => {
+  const editor = new RoomCardEditor();
+  editor._config = {};
+  assert.deepEqual(editor._schema.find(field => field.name === "entity").selector.entity.domain, ["switch", "light", "group"]);
+});
+
+test("mixed lighting group updates room icon and receives double-tap turn-off", () => {
+  const hass = createHass();
+  hass.states["group.room"] = { state: "on", attributes: { entity_id: ["light.one", "switch.two"] } };
+  const { card } = createCard({ entity: "group.room" }, hass);
+  const icon = card.shadowRoot.querySelector(".big-icon");
+  assert.equal(icon.classList.contains("active"), true);
+  hass.states["group.room"].state = "off";
+  card.hass = hass;
+  assert.equal(icon.classList.contains("active"), false);
+  hass.states["group.room"].state = "on";
+  card.hass = hass;
+  assert.equal(icon.classList.contains("active"), true);
+  card._handleCardTap();
+  card._handleCardTap();
+  assert.deepEqual(hass.calls, [{ domain: "homeassistant", service: "turn_off", data: { entity_id: "group.room" } }]);
+  assert.equal(card._tapTimer, null);
 });
