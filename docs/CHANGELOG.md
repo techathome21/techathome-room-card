@@ -7,6 +7,14 @@ The project follows Semantic Versioning (SemVer).
 
 ---
 
+## [v2.2.3] - 2026-12-11
+
+### Fixed
+- Allow `group.*` alongside `light.*` and `switch.*` in the room lighting selector.
+- Preserve the existing room state indicator and generic double-tap turn-off service.
+
+---
+
 ## [v2.2.2] - 2026-11-24 - Marketplace packaging
 
 ### Added

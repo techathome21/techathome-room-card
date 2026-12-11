@@ -1,6 +1,6 @@
 /*
  * Tech@Home Room Card
- * Version: 2.2.2
+ * Version: 2.2.3
  * Status : Production
  *
  * Notes:
@@ -600,7 +600,7 @@ class TechAtHomeRoomCardEditor extends HTMLElement {
         name: "entity",
         label: "Grupo de iluminação da divisão",
         selector: {
-          entity: { domain: ["switch", "light"] }
+          entity: { domain: ["switch", "light", "group"] }
         }
       },
       {
