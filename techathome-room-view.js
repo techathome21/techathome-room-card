@@ -1,8 +1,8 @@
-/* Tech@Home Adaptive Room View — 0.1.2 LAB
+/* Tech@Home Adaptive Room View — 0.1.3 LAB
  * Independent of the production Room Card 2.2.3.
  */
 (() => {
-const VERSION = '0.1.2';
+const VERSION = '0.1.3';
 const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const domain = id => id.split('.')[0];
 const available = s => !!s && !['unknown','unavailable'].includes(s.state);
@@ -45,10 +45,10 @@ const status = s=>({heating:'A aquecer',cooling:'A arrefecer',idle:'Em espera',o
 const coverStatus=s=>({open:'Aberto',closed:'Fechado',opening:'A abrir',closing:'A fechar'}[s]||'—');
 const button=(id,action,text,disabled=false,cls='')=>'<button class="'+esc(cls)+'" data-id="'+esc(id)+'" data-action="'+esc(action)+'" '+(disabled?'disabled':'')+'>'+text+'</button>';
 function supports(s,bit){return !!((s?.attributes?.supported_features||0)&bit)}
-function ambient(m, override, unit) {
+function ambient(m, override, unit, states = {}) {
   const sensors=m.temperature;
   if(override || sensors.length===1){
-    const x=override?sensors.find(x=>x.id===override):sensors[0];
+    const x=override?(typeof override==='string'&&override.startsWith('sensor.')?{id:override,s:states[override]}:null):sensors[0];
     if(!x)return null;
     const raw=x.s?.state, n=Number(raw);
     return {id:x.id,value:available(x.s)&&typeof raw==='string'&&raw.trim()!==''&&Number.isFinite(n)?n:null,unit:x.s?.attributes?.unit_of_measurement||unit||''};
@@ -98,7 +98,7 @@ class TechAtHomeAdaptiveRoomView extends HTMLElement {
     if(!this._reg||!this._config)return;
     const m=discover(this._reg,this._hass.states,this._config.area_id);
     const item=[...m.lights,...m.covers,...m.climates,...m.temperature,...m.humidity].find(x=>x.id===id);
-    if(action==='more'&&item){this._more(id);return;}
+    if(action==='more'&&(item||(id===this._config.temperature_entity&&id.startsWith('sensor.')&&this._hass.states[id]))){this._more(id);return;}
     if(this._pending.has(id))return;
     if(action==='all-off'){
       const ids=m.lights.filter(x=>available(x.s)&&x.s.state==='on').map(x=>x.id);
@@ -138,7 +138,7 @@ class TechAtHomeAdaptiveRoomView extends HTMLElement {
           return button(item.id,'more',icon(ico)+'<strong>'+esc(available(item.s)?item.s.state+' '+(item.s.attributes?.unit_of_measurement||''):'—')+'</strong><small>'+label+'</small>',false,'metric');
         };
         const unit=this._hass?.config?.unit_system?.temperature||'';
-        const temp=ambient(m,c.temperature_entity,unit);
+        const temp=ambient(m,c.temperature_entity,unit,this._hass?.states||{});
         const metrics=(temp?button(temp.id,'more','<strong>'+esc(formatTemp(temp.value,temp.unit))+'</strong><small>Temperatura ambiente</small>',false,'ambient'):'')+metric(m.humidity,c.humidity_entity,'mdi:water-percent','Humidade');
         html='<header>'+icon(m.area.icon||'mdi:home-outline')+'<h1>'+esc(c.title||m.area.name)+'</h1></header>'+(metrics?'<div class="metrics">'+metrics+'</div>':'');
         const section=(title,ico,sub,body)=>'<section><div class="heading">'+icon(ico)+'<h2>'+title+'</h2>'+sub+'</div>'+body+'</section>';
