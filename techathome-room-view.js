@@ -1,8 +1,8 @@
-/* Tech@Home Adaptive Room View — 0.1.4 LAB
+/* Tech@Home Adaptive Room View — 0.1.5 LAB
  * Independent of the production Room Card 2.2.3.
  */
 (() => {
-const VERSION = '0.1.4';
+const VERSION = '0.1.5';
 const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const domain = id => id.split('.')[0];
 const available = s => !!s && !['unknown','unavailable'].includes(s.state);
@@ -70,6 +70,7 @@ const formatTemp=(n,unit)=>numeric(n)?n.toLocaleString('pt-PT',{minimumFractionD
 class TechAtHomeAdaptiveRoomView extends HTMLElement {
   constructor(){super();this.attachShadow({mode:'open'});this._generation=0;this._pending=new Set();this._last='';}
   static getStubConfig(){return {area_id:''};}
+  static getConfigElement(){return document.createElement('techathome-room-view-editor');}
   setConfig(c){if(!c||typeof c.area_id!=='string')throw Error('Define area_id');this._config={...c};this._render();}
   set hass(h){const changed=this._hass?.connection!==h.connection;this._hass=h;if(this.isConnected&&(changed||!this._reg&&!this._loading))this._connect();this._render();}
   connectedCallback(){if(this._hass)this._connect();}
@@ -177,6 +178,99 @@ class TechAtHomeAdaptiveRoomView extends HTMLElement {
   }
   getCardSize(){return 8;}
 }
+// Editor-only helpers. Do not change runtime discovery or control contracts.
+function editorOptions(reg, states, config) {
+  const areas=reg.areas.map(a=>({value:a.area_id,label:a.name||a.area_id}))
+    .sort((a,b)=>a.label.localeCompare(b.label,'pt')||a.value.localeCompare(b.value));
+  if(config.area_id&&!areas.some(a=>a.value===config.area_id))areas.push({value:config.area_id,label:config.area_id+' (indisponível)'});
+  const m=discover(reg,states,config.area_id);
+  const options=(items,key)=>{
+    const rows=items.map(x=>({value:x.id,label:x.name+' ('+x.id+')'}));
+    if(config[key]&&!rows.some(x=>x.value===config[key]))rows.push({value:config[key],label:config[key]+' (fora da área ou indisponível)'});
+    return rows;
+  };
+  return {areas,temperature:options(m.temperature,'temperature_entity'),humidity:options(m.humidity,'humidity_entity')};
+}
+function editorChange(config,key,value){
+  if(config[key]===value||(!config[key]&&!value))return config;
+  const next={...config};
+  if(value||key==='area_id')next[key]=value;else delete next[key];
+  return next;
+}
+class TechAtHomeAdaptiveRoomViewEditor extends HTMLElement {
+  constructor(){super();this.attachShadow({mode:'open'});this._gen=0;this._request=0;this._config={area_id:''};this._off=[];}
+  setConfig(c){this._config={...(c||{})};this._draw();}
+  set hass(h){
+    const changed=this._hass?.connection!==h?.connection;
+    this._hass=h;
+    if(this.isConnected&&(changed||(!this._reg&&!this._loading&&!this._error)))this._connect();
+    this._draw();
+  }
+  connectedCallback(){this._build();if(this._hass)this._connect();this._draw();}
+  disconnectedCallback(){this._gen++;this._loading=false;this._reg=null;this._error='';clearTimeout(this._timer);for(const off of this._off)off();this._off=[];}
+  async _connect(){
+    const gen=++this._gen;clearTimeout(this._timer);for(const off of this._off)off();this._off=[];this._reg=null;this._error='';this._loading=true;this._draw();
+    const h=this._hass;
+    if(!h){this._loading=false;return;}
+    for(const event of ['area_registry_updated','device_registry_updated','entity_registry_updated','label_registry_updated']){
+      try{const off=await h.connection.subscribeEvents(()=>{if(gen!==this._gen)return;clearTimeout(this._timer);this._timer=setTimeout(()=>this._refresh(gen,h),150);},event);
+        if(gen!==this._gen){off();return;}this._off.push(off);
+      }catch(e){if(gen!==this._gen)return;}
+    }
+    await this._refresh(gen,h);
+  }
+  async _refresh(gen,h){
+    const req=++this._request;
+    try{
+      const [areas,devices,entities,labels]=await Promise.all(['area','device','entity','label'].map(k=>h.callWS({type:'config/'+k+'_registry/list'})));
+      if(gen!==this._gen||req!==this._request)return;
+      this._reg={areas,devices,entities,labels};this._error='';
+    }catch(e){if(gen!==this._gen||req!==this._request)return;this._error='Não foi possível consultar os registos do Home Assistant.';}
+    this._loading=false;this._draw();
+  }
+  _change(key,value){
+    const next=editorChange(this._config,key,value);
+    if(next===this._config)return;
+    this._config=next;this._draw();
+    this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:next},bubbles:true,composed:true}));
+  }
+  _build(){
+    if(this._built)return;
+    this._built=true;
+    this.shadowRoot.innerHTML='<style>:host{display:block;color:var(--primary-text-color)}label{display:grid;gap:6px;margin:14px 0;font-size:14px}select,input{font:inherit;color:inherit;background:var(--card-background-color,#fff);border:1px solid var(--divider-color,#888);border-radius:8px;padding:12px;width:100%;min-height:44px;box-sizing:border-box}small,#status{color:var(--secondary-text-color);line-height:1.5}details{margin-top:16px;border-top:1px solid var(--divider-color,#888);padding-top:12px}summary{cursor:pointer;font-weight:500}button{font:inherit;padding:8px;margin-top:8px;cursor:pointer}[hidden]{display:none!important}</style><label>Área da divisão<select id="area_id"></select><small>O nome, o ícone e os equipamentos são descobertos automaticamente.</small></label><div id="status" role="status"></div><button id="retry" type="button" hidden>Tentar novamente</button><details><summary>Personalização opcional</summary><label>Título personalizado<input id="title" type="text" placeholder="Nome nativo da área"></label><label>Sensor de temperatura<select id="temperature_entity"></select></label><label>Sensor de humidade<select id="humidity_entity"></select></label><small>Seleciona sensores da própria área quando existirem várias fontes. Sem seleção, o cartão utiliza a descoberta automática.</small></details>';
+    for(const key of ['area_id','title','temperature_entity','humidity_entity']){
+      const el=this.shadowRoot.getElementById(key);
+      el.addEventListener('change',()=>this._change(key,el.value));
+    }
+    this.shadowRoot.getElementById('retry').addEventListener('click',()=>this._connect());
+  }
+  _select(key,rows,placeholder){
+    const el=this.shadowRoot.getElementById(key),value=this._config[key]||'';
+    const options=[{value:'',label:placeholder},...rows];
+    const signature=JSON.stringify(options);
+    if(el._signature!==signature){
+      el.replaceChildren(...options.map(x=>{const o=document.createElement('option');o.value=x.value;o.textContent=x.label;return o;}));
+      el._signature=signature;
+    }
+    if(el.value!==value)el.value=value;
+  }
+  _draw(){
+    if(!this.isConnected)return;this._build();
+    const empty={areas:[],devices:[],entities:[],labels:[]};
+    const o=editorOptions(this._reg||empty,this._hass?.states||{},this._config);
+    this._select('area_id',o.areas,'Selecionar área');
+    this._select('temperature_entity',o.temperature,'Automático');
+    this._select('humidity_entity',o.humidity,'Automático');
+    const title=this.shadowRoot.getElementById('title');
+    if(this.shadowRoot.activeElement!==title&&title.value!==(this._config.title||''))title.value=this._config.title||'';
+    const status=this.shadowRoot.getElementById('status');
+    status.textContent=this._error||(this._loading?'A consultar áreas…':!this._reg?'A aguardar Home Assistant…':!o.areas.length?'Nenhuma área disponível.':'');
+    this.shadowRoot.getElementById('retry').hidden=!this._error;
+    this.shadowRoot.getElementById('area_id').disabled=!this._reg;
+    for(const key of ['temperature_entity','humidity_entity'])this.shadowRoot.getElementById(key).disabled=!this._reg||!this._config.area_id;
+  }
+}
+if(!customElements.get('techathome-room-view-editor'))customElements.define('techathome-room-view-editor',TechAtHomeAdaptiveRoomViewEditor);
 if(!customElements.get('techathome-room-view'))customElements.define('techathome-room-view',TechAtHomeAdaptiveRoomView);
 window.customCards=window.customCards||[];
 if(!window.customCards.some(c=>c.type==='techathome-room-view'))window.customCards.push({type:'techathome-room-view',name:'Tech@Home Adaptive Room View',description:'LAB '+VERSION,preview:false});
