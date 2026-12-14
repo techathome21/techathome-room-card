@@ -1,8 +1,8 @@
-/* Tech@Home Adaptive Room View — 0.1.2 LAB
+/* Tech@Home Adaptive Room View — 0.1.4 LAB
  * Independent of the production Room Card 2.2.3.
  */
 (() => {
-const VERSION = '0.1.2';
+const VERSION = '0.1.4';
 const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const domain = id => id.split('.')[0];
 const available = s => !!s && !['unknown','unavailable'].includes(s.state);
@@ -66,7 +66,7 @@ function targetStep(s,direction){
   if(n<a.min_temp-1e-6||n>a.max_temp+1e-6)return null;
   return Math.min(a.max_temp,Math.max(a.min_temp,n));
 }
-const formatTemp=(n,unit)=>numeric(n)?n.toLocaleString('pt-PT',{minimumFractionDigits:1,maximumFractionDigits:2})+(unit?' '+unit:''):'—';
+const formatTemp=(n,unit)=>numeric(n)?n.toLocaleString('pt-PT',{minimumFractionDigits:1,maximumFractionDigits:1})+(unit?' '+unit:''):'—';
 class TechAtHomeAdaptiveRoomView extends HTMLElement {
   constructor(){super();this.attachShadow({mode:'open'});this._generation=0;this._pending=new Set();this._last='';}
   static getStubConfig(){return {area_id:''};}
