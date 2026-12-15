@@ -1,6 +1,6 @@
-/* Tech@Home Covers View v0.1.0 LAB */
+/* Tech@Home Covers View v0.1.1 LAB */
 (() => {
-const VERSION='0.1.0';
+const VERSION='0.1.1';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=v=>String(v??'').trim().toLowerCase();
 const cmp=(a,b)=>a.name.localeCompare(b.name,'pt')||a.id.localeCompare(b.id);
@@ -43,6 +43,7 @@ const ico=i=>'<ha-icon icon="'+esc(i)+'"></ha-icon>';
 class CoversView extends HTMLElement{
  constructor(){super();this.attachShadow({mode:'open'});this._gen=0;this._req=0;this._off=[];this._busy=false;this._actions=[];}
  static getStubConfig(){return {};}
+ static getConfigElement(){return document.createElement('techathome-covers-view-editor');}
  setConfig(c){this._config={...c};this._render();}
  set hass(h){const changed=this._hass?.connection!==h.connection;this._hass=h;if(this.isConnected&&(changed||!this._reg&&!this._loading&&!this._error))this._connect();this._render();}
  connectedCallback(){if(this._hass)this._connect();this._render();}
@@ -109,6 +110,38 @@ class CoversView extends HTMLElement{
  }
  getCardSize(){return 6;}
 }
+function updateEditorConfig(config,key,value){
+ if(!['title'].includes(key))return config;
+ if(key==='scope'&&!['interior','exterior'].includes(value))return config;
+ if((config[key]??'')===value)return config;
+ const next={...config};
+ if(key==='title'&&!value)delete next.title;else next[key]=value;
+ return next;
+}
+class ViewEditor extends HTMLElement{
+ constructor(){super();this.attachShadow({mode:'open'});this._config={};}
+ setConfig(c){this._config={...(c||{})};this._draw();}
+ set hass(h){this._hass=h;}
+ connectedCallback(){this._draw();}
+ _change(key,value){
+  const next=updateEditorConfig(this._config,key,value);
+  if(next===this._config)return;
+  this._config=next;this._draw();
+  this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:next},bubbles:true,composed:true}));
+ }
+ _draw(){
+  if(!this.isConnected)return;
+  if(!this._built){
+   this._built=true;
+   this.shadowRoot.innerHTML='<style>:host{display:block;color:var(--primary-text-color)}label{display:grid;gap:6px;margin:14px 0;font-size:14px}select,input{font:inherit;color:inherit;background:var(--card-background-color,#fff);border:1px solid var(--divider-color,#888);border-radius:8px;padding:12px;width:100%;min-height:44px;box-sizing:border-box}small{color:var(--secondary-text-color);line-height:1.5}</style><label>Título personalizado<input id="title" type="text" placeholder="Estores"><small>Opcional. Deixa vazio para utilizar o título automático.</small></label><small>Todos os estores com a etiqueta Cover são descobertos automaticamente e agrupados por piso e divisão.</small>';
+   for(const key of ['title']){const el=this.shadowRoot.getElementById(key);el.addEventListener('change',()=>this._change(key,el.value));}
+  }
+  
+  const title=this.shadowRoot.getElementById('title');
+  if(this.shadowRoot.activeElement!==title&&title.value!==(this._config.title||''))title.value=this._config.title||'';
+ }
+}
+if(!customElements.get('techathome-covers-view-editor'))customElements.define('techathome-covers-view-editor',ViewEditor);
 if(!customElements.get('techathome-covers-view'))customElements.define('techathome-covers-view',CoversView);
 window.customCards=window.customCards||[];
 if(!window.customCards.some(c=>c.type==='techathome-covers-view'))window.customCards.push({type:'techathome-covers-view',name:'Tech@Home Covers View',description:'LAB '+VERSION,preview:false});
