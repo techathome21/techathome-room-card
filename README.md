@@ -21,6 +21,17 @@ The Tech@Home Room Card is a premium Lovelace card designed for professional Hom
 
 ---
 
+## Adaptive Room View — LAB v0.1.5
+
+Independent adaptive room view, accepted in LAB on 15 December 2026. The classic production card remains unchanged.
+
+Vista adaptativa independente, aceite no LAB em 15 de dezembro de 2026. O cartão clássico de produção permanece inalterado.
+
+- [Guide / Guia (PT/EN)](docs/ADAPTIVE_ROOM_VIEW.md)
+- [Changelog / Histórico](docs/ADAPTIVE_ROOM_VIEW_CHANGELOG.md)
+- [LAB validation / Validação LAB](docs/ADAPTIVE_ROOM_VIEW_VALIDATION_0.1.5.md)
+
+
 ## Features
 
 - Modern room interface
