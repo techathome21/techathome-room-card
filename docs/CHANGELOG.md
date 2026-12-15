@@ -14,7 +14,7 @@ The project follows Semantic Versioning (SemVer).
 - Independent image layer for reduced opacity; existing default rendering and control interactions are preserved.
 
 ### Validation
-- JavaScript parser and nine normalization cases passed; Home Assistant visual acceptance pending.
+- JavaScript parser and nine normalization cases passed; Home Assistant LAB acceptance completed by the maintainer on two devices; all acceptance checklist items passed.
 
 ---
 
