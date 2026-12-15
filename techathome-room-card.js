@@ -1,6 +1,6 @@
 /*
  * Tech@Home Room Card
- * Version: 2.2.3
+ * Version: 2.3.0
  * Status : Production
  *
  * Notes:
@@ -12,6 +12,12 @@
  * - Double tap turns off the configured room lighting entity.
  * - controls_type selects the classic buttons or a native HA entities card.
  */
+
+function normalizeBackgroundOpacity(value) {
+  if (value == null || value === "" || typeof value === "boolean") return 1;
+  const number = Number(value);
+  return Number.isFinite(number) ? Math.min(1, Math.max(0, number)) : 1;
+}
 
 class TechAtHomeRoomCard extends HTMLElement {
   constructor() {
@@ -36,6 +42,7 @@ class TechAtHomeRoomCard extends HTMLElement {
       entity: "light.preview_sala",
       temperature_entity: "sensor.preview_temperatura_sala",
       background: "/local/demo.jpg",
+      background_opacity: 1,
       navigation_path: "home",
       controls: [
         "light.preview_sala",
@@ -148,6 +155,29 @@ class TechAtHomeRoomCard extends HTMLElement {
             inset 0px 0px 100px 50px rgba(0,0,0,0.52),
             rgba(0,0,0,0.35) 0px 5px 15px;
           cursor: pointer;
+        }
+
+        .background-image {
+          position: absolute;
+          inset: 0;
+          background-size: cover;
+          background-position: center;
+          pointer-events: none;
+          z-index: 0;
+        }
+
+        ha-card.has-background-opacity::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(rgba(0,0,0,0.18), rgba(0,0,0,0.72));
+          box-shadow: inset 0px 0px 100px 50px rgba(0,0,0,0.52);
+          pointer-events: none;
+          z-index: 0;
+        }
+
+        ha-card.has-background-opacity {
+          box-shadow: rgba(0,0,0,0.35) 0px 5px 15px;
         }
 
         ha-card::before {
@@ -334,6 +364,7 @@ class TechAtHomeRoomCard extends HTMLElement {
       </style>
 
       <ha-card>
+        <div class="background-image" aria-hidden="true"></div>
         <div class="content">
           <div class="name"></div>
           <div class="state"></div>
@@ -408,7 +439,14 @@ class TechAtHomeRoomCard extends HTMLElement {
     const background = config.background || "";
 
     const card = this.shadowRoot.querySelector("ha-card");
-    card.style.backgroundImage = `linear-gradient(rgba(0,0,0,0.18), rgba(0,0,0,0.72)), url('${String(background).replace(/'/g, "\\'")}')`;
+    const opacity = normalizeBackgroundOpacity(config.background_opacity);
+    const imageLayer = this.shadowRoot.querySelector(".background-image");
+    const image = background ? `url('${String(background).replace(/'/g, "\\'")}')` : "none";
+    const gradient = "linear-gradient(rgba(0,0,0,0.18), rgba(0,0,0,0.72))";
+    card.classList.toggle("has-background-opacity", opacity !== 1);
+    card.style.backgroundImage = opacity === 1 ? `${gradient}, ${image}` : "none";
+    imageLayer.style.backgroundImage = opacity === 1 ? "none" : image;
+    imageLayer.style.opacity = String(opacity);
 
     this.shadowRoot.querySelector(".name").textContent = config.name || "Divisão";
     this.shadowRoot.querySelector(".state").textContent = temperature;
@@ -616,6 +654,11 @@ class TechAtHomeRoomCardEditor extends HTMLElement {
         selector: { text: {} }
       },
       {
+        name: "background_opacity",
+        label: "Opacidade da imagem de fundo (0–1)",
+        selector: { number: { min: 0, max: 1, step: 0.05, mode: "slider" } }
+      },
+      {
         name: "navigation_path",
         label: "Caminho de navegação",
         selector: { text: {} }
@@ -727,6 +770,7 @@ class TechAtHomeRoomCardEditor extends HTMLElement {
 
     return {
       ...config,
+      background_opacity: normalizeBackgroundOpacity(config.background_opacity),
       controls_type: config.controls_type === "entities" ? "entities" : "buttons",
 
       cover_1_entity: covers[0]?.entity || "",
@@ -744,7 +788,7 @@ class TechAtHomeRoomCardEditor extends HTMLElement {
   }
 
   _formDataToConfig(data) {
-    const config = { ...data };
+    const config = { ...data, background_opacity: normalizeBackgroundOpacity(data.background_opacity) };
 
     config.controls = Array.isArray(data.controls)
       ? data.controls
