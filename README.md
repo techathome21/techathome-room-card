@@ -30,6 +30,7 @@ Vista adaptativa independente, aceite no LAB em 15 de dezembro de 2026. O cartã
 - [Guide / Guia (PT/EN)](docs/ADAPTIVE_ROOM_VIEW.md)
 - [Changelog / Histórico](docs/ADAPTIVE_ROOM_VIEW_CHANGELOG.md)
 - [LAB validation / Validação LAB](docs/ADAPTIVE_ROOM_VIEW_VALIDATION_0.1.5.md)
+- [Lighting & Covers Views V0.1.1 — guide and validation / guia e validação](docs/LIGHTING_COVERS_VIEWS.md)
 
 
 ## Features
