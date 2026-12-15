@@ -46,7 +46,7 @@ Both views query native registries, re-evaluate targets at command time, and nee
 | Covers View 0.1.0 | 1a3a6036e33db9e7ca7623accaf43526996a0175 | 22/22 | accepted |
 | Covers View 0.1.1 | c9af60c964c338f324e7c61c7330d5041e37c219 | 7/7 editor | accepted |
 
-Development-session results; no independent browser automation run. Integrator reported all proposed tests positive. Pending: non-admin registry permissions, group entity policy, pending-command stop reachability, reconnect/fault recovery, target permission errors, HACS distribution and device matrix. Rollback: restore prior validated JS and resource cache suffix.
+Development-session results; no independent browser automation run. Integrator reported all proposed tests positive. Non-admin functional validation: PASS, reported by integrator on 2026-12-15. Pending: group entity policy, pending-command stop reachability, reconnect/fault recovery, target permission errors, HACS distribution and device matrix. Rollback: restore prior validated JS and resource cache suffix.
 
 ## Changelog / Histórico
 
