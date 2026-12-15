@@ -7,6 +7,17 @@ The project follows Semantic Versioning (SemVer).
 
 ---
 
+## [v2.3.0] - 2026-12-15
+
+### Added
+- Optional `background_opacity` (0–1, default 1), with a visual editor slider.
+- Independent image layer for reduced opacity; existing default rendering and control interactions are preserved.
+
+### Validation
+- JavaScript parser and nine normalization cases passed; Home Assistant visual acceptance pending.
+
+---
+
 ## [v2.2.3] - 2026-12-11
 
 ### Fixed
