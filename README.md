@@ -8,7 +8,7 @@
 
 ![Status](https://img.shields.io/badge/status-Production-green)
 
-![Version](https://img.shields.io/badge/version-v2.2.3-blue)
+![Version](https://img.shields.io/badge/version-v2.3.0-blue)
 
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026+-41BDF5)
 
@@ -24,7 +24,7 @@ The Tech@Home Room Card is a premium Lovelace card designed for professional Hom
 ## Features
 
 - Modern room interface
-- Background image support
+- Background image support with adjustable opacity
 - Temperature display
 - Quick control buttons
 - Optional entities control panel
@@ -89,6 +89,7 @@ icon: mdi:sofa
 entity: switch.living_room
 temperature_entity: sensor.living_room_temperature
 background: /local/living-room.jpg
+background_opacity: 0.5
 navigation_path: living-room
 
 controls:
@@ -101,6 +102,8 @@ covers:
   - entity: cover.blind
     type: persiana
 ```
+
+`background_opacity` is optional (0–1, default 1). The visual editor provides a slider in 0.05 increments. Only the image opacity changes; the gradient, controls and room indicators remain independent. Existing configurations retain their original appearance.
 
 The main `entity` accepts `light.*`, `switch.*` and mixed `group.*` lighting groups (including YAML-defined groups). The room icon follows the configured group's state; double-tap turns off the group.
 
@@ -161,7 +164,7 @@ README.md
 
 ## Current Version
 
-**v2.2.3 Production**
+**v2.3.0 (release candidate pending acceptance)**
 
 ---
 
