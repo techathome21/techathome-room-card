@@ -164,7 +164,7 @@ README.md
 
 ## Current Version
 
-**v2.3.0 (release candidate pending acceptance)**
+**v2.3.0 Production**
 
 ---
 
